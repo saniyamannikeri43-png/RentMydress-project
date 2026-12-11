@@ -12,7 +12,6 @@
 // export const imageFor=(dress)=>dress?.images?.[0]||dress?.image||"/dress-placeholder.svg";
 
 
-
 const API_URL = (
   import.meta.env.VITE_API_URL || "http://localhost:5000"
 ).replace(/\/+$/, "");
@@ -26,20 +25,29 @@ export async function api(path, options = {}) {
     ? path
     : `/${path}`;
 
-  // Add /api prefix to every API request
+  // Ensure every request uses the backend's /api routes.
   const apiPath = normalizedPath.startsWith("/api/")
     ? normalizedPath
     : `/api${normalizedPath}`;
 
+  const isFormData =
+    typeof FormData !== "undefined" &&
+    options.body instanceof FormData;
+
   const headers = {
-    ...(options.body instanceof FormData
-      ? {}
-      : { "Content-Type": "application/json" }),
+    ...(!isFormData ? { "Content-Type": "application/json" } : {}),
     ...(options.headers || {}),
   };
 
-  if (getToken()) {
-    headers.Authorization = `Bearer ${getToken()}`;
+  // Let the browser set the multipart boundary for FormData.
+  if (isFormData) {
+    delete headers["Content-Type"];
+  }
+
+  const token = getToken();
+
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   const res = await fetch(`${API_URL}${apiPath}`, {
